@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minhas Contas</title>
+<style>
+/* VOICE: prático, direto, de bolso — feito pra abrir no celular e resolver em 5 segundos.
+   IDEA: um carnê de pagamento — cada conta é um canhoto destacável com o dia grande à esquerda.
+   PICTURE: a pilha de canhotos ordenada por urgência, com o resumo do mês numa faixa amarela de boleto.
+   COLOUR and TYPE: amarelo carnê #f5c400 dominante, tinta preta, vermelho #e2321b só para atraso; Archivo + Archivo Narrow nos números.
+   LAYOUT: faixa do mês no topo (falta pagar + barra), lista de canhotos, botão fixo de nova conta; coluna única até 760px. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#121212);--ink:light-dark(#141414,#f2f2ee);--soft:light-dark(#6b6b66,#a3a39c);--card:light-dark(#ffffff,#1d1d1c);--line:light-dark(#e3e1da,#333330);--y:#f5c400;--yink:#141414;--red:#e2321b;--ok:light-dark(#2f6b3a,#7cc48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+.top{background:var(--y);color:var(--yink);padding:20px 0 26px}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mnav h1{font-size:20px;margin:0;font-weight:800;text-transform:capitalize}
+.ib{min-width:44px;height:44px;border-radius:12px;border:2px solid var(--yink);background:transparent;color:var(--yink);font:700 20px Archivo;cursor:pointer}
+.big{font:700 clamp(40px,11vw,60px)/1.05 "Archivo Narrow",Archivo;margin:18px 0 4px;white-space:nowrap}
+.lab{font-size:15px;font-weight:600}
+.bar{height:14px;border-radius:7px;background:rgba(0,0,0,.14);margin:14px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--yink);border-radius:7px;transition:width .4s}
+.nums{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
+.nums b{font-family:"Archivo Narrow";font-size:17px;white-space:nowrap}
+.alert{margin-top:14px;background:var(--red);color:#fff;border-radius:10px;padding:10px 14px;font-weight:600}
+.hint{color:var(--soft);font-size:14px;margin:18px 0 10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 15px Archivo;cursor:pointer}
+.btn.fill{background:var(--ink);color:var(--bg)}
+.btn:focus-visible,.ib:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
+.stub{display:grid;grid-template-columns:76px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.day{border-right:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px;text-align:center}
+.day b{font:700 34px/1 "Archivo Narrow"}.day span{font-size:13px;color:var(--soft);text-transform:uppercase}
+.body{padding:12px 14px;display:grid;gap:6px}
+.row1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.nm{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.val{font:700 19px "Archivo Narrow";white-space:nowrap}
+.st{font-size:14px;font-weight:600;color:var(--soft)}
+.st.late{color:var(--red)}.st.soon{color:light-dark(#9a6b00,#f5c400)}.st.paid{color:var(--ok)}
+.note{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.acts button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px Archivo;cursor:pointer}
+.acts .pay{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts .danger{color:var(--red);border-color:var(--red)}
+.stub.is-paid{opacity:.62}.stub.is-paid .nm{text-decoration:line-through}
+.stub.is-late{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.empty{padding:28px;text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:14px}
+.fab{position:fixed;right:max(4vw,14px);bottom:max(18px,env(safe-area-inset-bottom));height:56px;padding:0 22px;border-radius:28px;border:0;background:var(--y);color:var(--yink);font:800 17px Archivo;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.on{display:flex}
+form{background:var(--bg);width:min(560px,100%);border-radius:18px 18px 0 0;padding:20px max(4vw,16px) 26px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+form h2{margin:0;font-size:22px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,select{font:16px Archivo;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.msg{min-height:20px;font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="mnav"><button class="ib" id="prev" aria-label="Mês anterior">‹</button><h1 id="mes">Contas do mês</h1><button class="ib" id="next" aria-label="Próximo mês">›</button></div>
+  <div class="big" id="falta">R$ 0,00</div><div class="lab">falta pagar neste mês</div>
+  <div class="bar"><i id="barra" style="width:0"></i></div>
+  <div class="nums" id="nums"></div>
+  <div id="alerta"></div>
+</div></header>
+<main class="wrap">
+  <div class="tools">
+    <button class="btn fill" id="ics">Testar notificação</button>
+    <button class="btn" id="limpar" hidden>Apagar exemplos</button>
+  </div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <p class="hint" id="hint"></p>
+  <ul id="lista"></ul>
+</main>
+<button class="fab" id="nova">+ Nova conta</button>
+<div class="sheet" id="sheet">
+  <form id="form">
+    <h2 id="ftit">Nova conta</h2>
+    <label>Nome da conta<input id="fnome" required maxlength="40" placeholder="Ex.: Conta de luz"></label>
+    <div class="two">
+      <label>Valor (R$)<input id="fval" inputmode="decimal" placeholder="0,00"></label>
+      <label>Repete?<select id="ftipo"><option value="m">Todo mês</option><option value="u">Só uma vez</option></select></label>
+    </div>
+    <label id="ldia">Dia do vencimento<input id="fdia" type="number" min="1" max="31" inputmode="numeric" value="10"></label>
+    <label id="ldata" hidden>Data do vencimento<input id="fdata" type="date"></label>
+    <label>Anotação (opcional)<input id="fnota" maxlength="80" placeholder="Ex.: pagar no app do banco"></label>
+    <div class="two"><button type="button" class="btn" id="fcanc">Cancelar</button><button class="btn fill">Salvar</button></div>
+  </form>
+</div>
+<script id="data" type="application/json">{"seed":true,"bills":[{"id":"a1","nome":"Aluguel","valor":1200,"tipo":"m","dia":5,"nota":"","pagos":{}},{"id":"a2","nome":"Conta de luz","valor":182.4,"tipo":"m","dia":10,"nota":"","pagos":{}},{"id":"a3","nome":"Água","valor":96.1,"tipo":"m","dia":12,"nota":"","pagos":{}},{"id":"a4","nome":"Internet","valor":119.9,"tipo":"m","dia":15,"nota":"débito automático?","pagos":{}},{"id":"a5","nome":"Celular","valor":59.9,"tipo":"m","dia":20,"nota":"","pagos":{}},{"id":"a6","nome":"Cartão de crédito","valor":640,"tipo":"m","dia":25,"nota":"","pagos":{}}]}</script>
+<script>
+{
+const AND = window.Android || null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+let state;
+try { state = JSON.parse($('data').textContent); } catch(e) { state = {bills:[]}; }
+let editId = null;
+const LS = 'minhas-contas-v1';
+try { const l = (AND && AND.carregar()) || localStorage.getItem(LS); if (l) { const p = JSON.parse(l); if (p && p.bills) state = p; } } catch(e) {}
+
+const now = new Date();
+const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+let cy = today.getFullYear(), cm = today.getMonth();
+const key = (y,m) => y + '-' + String(m+1).padStart(2,'0');
+const dim = (y,m) => new Date(y, m+1, 0).getDate();
+
+function dueIn(b, y, m) {
+  if (b.tipo === 'u') {
+    const [yy,mm,dd] = (b.data||'').split('-').map(Number);
+    if (yy !== y || mm-1 !== m) return null;
+    return new Date(yy, mm-1, dd);
+  }
+  return new Date(y, m, Math.min(b.dia, dim(y,m)));
+}
+function status(b, due, k) {
+  if (b.pagos && b.pagos[k]) return ['Paga ✓','paid'];
+  const d = Math.round((due - today) / 864e5);
+  if (d < 0) return ['Atrasada há ' + (-d) + (d === -1 ? ' dia' : ' dias'),'late'];
+  if (d === 0) return ['Vence HOJE','late'];
+  if (d === 1) return ['Vence amanhã','soon'];
+  if (d <= 5) return ['Vence em ' + d + ' dias','soon'];
+  return ['Vence dia ' + due.getDate(),''];
+}
+
+function render() {
+  const k = key(cy, cm);
+  $('mes').textContent = MESES[cm] + ' ' + cy;
+  const items = state.bills.map(b => ({b, due: dueIn(b, cy, cm)})).filter(x => x.due);
+  items.forEach(x => { x.st = status(x.b, x.due, k); });
+  const rank = x => x.st[1] === 'paid' ? 2 : x.st[1] === 'late' ? 0 : 1;
+  items.sort((a,z) => rank(a) - rank(z) || a.due - z.due);
+  let total = 0, pago = 0, atras = 0;
+  items.forEach(x => { total += x.b.valor||0; if (x.st[1]==='paid') pago += x.b.valor||0; else if (x.due < today) atras++; });
+  $('falta').textContent = brl(total - pago);
+  $('barra').style.width = (total ? pago/total*100 : 0) + '%';
+  $('nums').innerHTML = '<span>Total <b>'+brl(total)+'</b></span><span>Pago <b>'+brl(pago)+'</b></span><span>Contas <b>'+items.filter(x=>x.st[1]==='paid').length+' de '+items.length+'</b></span>';
+  $('alerta').innerHTML = atras ? '<div class="alert">⚠ ' + atras + (atras>1?' contas atrasadas':' conta atrasada') + ' neste mês</div>' : '';
+  $('limpar').hidden = !state.seed;
+  $('hint').textContent = state.seed ? 'Estas são contas de exemplo. Toque em "Apagar exemplos" e cadastre as suas.' : (items.length ? 'Toque em "Paguei" quando pagar. As mais urgentes ficam em cima.' : '');
+  $('lista').innerHTML = items.length ? items.map(({b,due,st}) =>
+    '<li class="stub'+(st[1]==='paid'?' is-paid':st[1]==='late'?' is-late':'')+'"><div class="day"><b>'+due.getDate()+'</b><span>'+MESES[due.getMonth()].slice(0,3)+'</span></div>'+
+    '<div class="body"><div class="row1"><span class="nm">'+esc(b.nome)+'</span><span class="val">'+brl(b.valor||0)+'</span></div>'+
+    '<span class="st '+st[1]+'">'+st[0]+(b.tipo==='u'?' · só uma vez':'')+'</span>'+(b.nota?'<span class="note">'+esc(b.nota)+'</span>':'')+
+    '<div class="acts"><button class="'+(st[1]==='paid'?'':'pay')+'" data-a="pay" data-id="'+esc(b.id)+'">'+(st[1]==='paid'?'Desfazer':'Paguei')+'</button>'+
+    '<button data-a="edit" data-id="'+esc(b.id)+'">Editar</button><button data-a="del" data-id="'+esc(b.id)+'">Excluir</button></div></div></li>').join('')
+    : '<li class="empty">Nenhuma conta neste mês.<br>Toque em <b>+ Nova conta</b> para começar.</li>';
+}
+
+function save() {
+  state.t = Date.now();
+  const j = JSON.stringify(state);
+  try { if (AND) AND.salvar(j); } catch(e) {}
+  try { localStorage.setItem(LS, j); } catch(e) {}
+  render();
+}
+
+$('lista').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const b = state.bills.find(x => x.id === t.dataset.id); if (!b) return;
+  const k = key(cy, cm);
+  if (t.dataset.a === 'pay') { b.pagos = b.pagos || {}; if (b.pagos[k]) delete b.pagos[k]; else b.pagos[k] = 1; save(); }
+  else if (t.dataset.a === 'edit') openForm(b);
+  else if (t.dataset.a === 'del') {
+    if (t.dataset.sure) { state.bills = state.bills.filter(x => x !== b); save(); }
+    else { t.dataset.sure = 1; t.textContent = 'Confirmar exclusão'; t.classList.add('danger'); }
+  }
+});
+
+function openForm(b) {
+  editId = b ? b.id : null;
+  $('ftit').textContent = b ? 'Editar conta' : 'Nova conta';
+  $('fnome').value = b ? b.nome : '';
+  $('fval').value = b && b.valor ? String(b.valor).replace('.', ',') : '';
+  $('ftipo').value = b ? b.tipo : 'm';
+  $('fdia').value = b && b.dia ? b.dia : 10;
+  $('fdata').value = b && b.data ? b.data : key(cy,cm) + '-10';
+  $('fnota').value = b ? (b.nota||'') : '';
+  tipoUI(); $('sheet').classList.add('on'); setTimeout(() => $('fnome').focus(), 50);
+}
+function tipoUI() { const u = $('ftipo').value === 'u'; $('ldia').hidden = u; $('ldata').hidden = !u; }
+$('ftipo').addEventListener('change', tipoUI);
+$('nova').addEventListener('click', () => openForm(null));
+$('fcanc').addEventListener('click', () => $('sheet').classList.remove('on'));
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('on'); });
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const nome = $('fnome').value.trim(); if (!nome) return;
+  const valor = parseFloat($('fval').value.replace(/\./g,'').replace(',', '.')) || 0;
+  const tipo = $('ftipo').value;
+  const dia = Math.min(31, Math.max(1, parseInt($('fdia').value, 10) || 1));
+  const data = $('fdata').value; const nota = $('fnota').value.trim();
+  if (tipo === 'u' && !data) { $('fdata').focus(); return; }
+  if (editId) Object.assign(state.bills.find(x => x.id === editId), {nome, valor, tipo, dia, data, nota});
+  else state.bills.push({id: 'c' + Date.now().toString(36), nome, valor, tipo, dia, data, nota, pagos: {}});
+  $('sheet').classList.remove('on'); save();
+});
+$('limpar').addEventListener('click', () => { state.bills = state.bills.filter(b => !/^a\d$/.test(b.id)); state.seed = false; save(); });
+$('prev').addEventListener('click', () => { cm--; if (cm < 0) { cm = 11; cy--; } render(); });
+$('next').addEventListener('click', () => { cm++; if (cm > 11) { cm = 0; cy++; } render(); });
+
+if (!AND) $('ics').hidden = true;
+$('ics').addEventListener('click', () => { AND.testar(); $('msg').textContent = 'Pronto! Todo dia às 9h o celular avisa das contas que vencem em até 3 dias ou estão atrasadas.'; });
+window.voltar = () => { if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); return true; } return false; };
+
+render();
+try { if (AND && !AND.carregar()) AND.salvar(JSON.stringify(state)); } catch(e) {}
+}
+</script>
+</body>
+</html>
